@@ -1,10 +1,13 @@
 <h1 align="center">
-  <img width="32" height="32" alt="image" src="https://redroselinux.org/assets/redrose-logo-transparent.png" />
+  <img width="32" height="32" alt="image" src="https://redroselinux.org/assets/img/redrose-logo-transparent.png" />
   Redrose Linux
   
   ![Stars](https://img.shields.io/github/stars/redroselinux/redroselinux?style=flat)
   ![GitHub downloads](https://img.shields.io/github/downloads/redroselinux/redroselinux/total?logo=github)
 </h1>
+
+>[!IMPORTANT]
+> Car, our package manager was rewritten, so for a few days Redrose will fail to build!
 
 An independent x86_64 systemd-free EU-based Linux distribution. 
 
