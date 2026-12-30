@@ -1,6 +1,8 @@
 # This is the worst Makefile I ever wrote.
 # Please wait the tiny bit of time before I make a proper builder like archiso.
 
+REDROSE_VERSION = 0.8
+
 ROOTFS_DIR = rootfs
 FS_DIR = filesystem
 INITRAMFS_DIR = initramfs
@@ -38,9 +40,11 @@ dep:
 	@mkdir -p $(DIST_DIR)
 	@mkdir -p strap_packages
 	@echo "=> Creating rootfs package..."
+	@mkdir -p strap_packages/rootfs
 	@test -f $(ROOTFS_DIR)/base-fs/etc/shadow && chmod 600 $(ROOTFS_DIR)/base-fs/etc/shadow || true
-	@tar -C $(ROOTFS_DIR) -I zstd -cf strap_packages/rootfs.tar.zst base-fs
-	@cp strap_packages/rootfs.tar.zst $(DIST_DIR)/rootfs.tar.zst
+	@tar -C $(ROOTFS_DIR) -I zstd -cf strap_packages/rootfs/$(REDROSE_VERSION).car.tar.zst base-fs
+	@sha256sum strap_packages/rootfs/$(REDROSE_VERSION).car.tar.zst
+	@cp strap_packages/rootfs/$(REDROSE_VERSION).car.tar.zst $(DIST_DIR)/rootfs.car.tar.zst
 	@mkdir -p $(ROOTFS_FS_DIR)/lib64
 	@mkdir -p $(ROOTFS_FS_DIR)/lib
 	@mkdir -p $(ROOTFS_FS_DIR)/etc
@@ -51,9 +55,9 @@ dep:
 	@mkdir -p $(ROOTFS_FS_DIR)/usr/lib/grub
 	@echo "=> Checking dependencies..."
 	@if [ "$(FEDORA)" = "1" ]; then \
-		cmd_list="grub2-mkrescue curl bash $(GZIP_PLAIN_COMMAND) $(CC) qemu-img qemu-system-x86_64 python3 cpio fakeroot xorriso file"; \
+		cmd_list="grub2-mkrescue curl bash $(GZIP_PLAIN_COMMAND) $(CC) car qemu-img qemu-system-x86_64 python3 cpio fakeroot xorriso file"; \
 	else \
-		cmd_list="grub-mkrescue curl bash $(GZIP_PLAIN_COMMAND) $(CC) qemu-img qemu-system-x86_64 python3 cpio fakeroot xorriso"; \
+		cmd_list="grub-mkrescue curl bash $(GZIP_PLAIN_COMMAND) $(CC) car qemu-img qemu-system-x86_64 python3 cpio fakeroot xorriso"; \
 	fi; \
 	for cmd in $$cmd_list; do \
 		if command -v $$cmd >/dev/null 2>&1; then \
@@ -96,10 +100,21 @@ initramfs: dep squash-root
 
 install-packages: dep
 	@echo "==> Installing packages..."
-	@rm -f $(ROOTFS_FS_DIR)/etc/redrose-strap
-	@while IFS= read -r line; do \
-	    echo "$$line" | python3 $(ROOTFS_DIR)/strap.py; \
-	done < $(ROOTFS_DIR)/rootfs_strap_packages
+	car repo pick --never-interact --root rootfs/filesystem \
+		repo listup --root rootfs/filesystem \
+		install --local strap_packages/rootfs/$(REDROSE_VERSION).car.tar.zst \
+		install acl attr brotli ca-certificates curl cryptsetup cyrus-sasl dbus e2fsprogs \
+		expat fastfetch file gcc-libs glib glibc grep groff grub ireallyloverunit iwd \
+		json-c kbd kmod less libbsd libcap libffi libgcrypt libpsl libslang libidn libidn2 \
+		libunistring libmd libxcrypt libseccomp linux-stable lvm2 lz4 nano ncurses sqlite3 \
+		news-reader newt nss nspr nullinitrd nghttp2 mkfstab openldap openssl pcre2 readline \
+		runit sed tar terminus-font wireless-regdb wget2 util-linux-libs-only xz zlib zstd \
+		libarchive openssl-4-base-libs-only libb2 \
+		--root rootfs/filesystem --cache-dir strap_packages
+	car repo pick --never-interact repo listup --root filesystem \
+		install linux-stable --cache-dir strap_packages
+	car repo pick --never-interact --root initramfs repo listup \
+		install installer.static-e2fsprogs --root initramfs --cache-dir strap_packages
 	@echo "  -> $(ROOTFS_FS_DIR)/etc/repro.car"
 
 squash-root: dep
@@ -125,12 +140,7 @@ squash-root: dep
 	@ln -s usr/lib64 $(ROOTFS_FS_DIR)/lib64
 	@ln -s ../etc $(ROOTFS_FS_DIR)/usr/etc
 	@echo "=> Installing car"
-	@test -f $(ROOTFS_FS_DIR)/bin/car || ( \
-		echo "  -> $(ROOTFS_FS_DIR)/bin/car" && \
-		curl -s -L -o $(ROOTFS_FS_DIR)/bin/car https://github.com/redroselinux/car/releases/latest/download/car && \
-		chmod +x $(ROOTFS_FS_DIR)/bin/car \
-	)
-	@chmod +x $(ROOTFS_FS_DIR)/usr/sbin/reload-hostname-daemon
+	@cp /usr/bin/car $(ROOTFS_FS_DIR)/bin/car
 	@mkdir -p $(ROOTFS_FS_DIR)/lib64
 	@mkdir -p $(ROOTFS_FS_DIR)/lib
 	@mkdir -p $(ROOTFS_FS_DIR)/usr/
@@ -141,7 +151,7 @@ squash-root: dep
 	@echo "=> Running ldconfig"
 	@ldconfig -r rootfs/filesystem
 	@echo "=> Fetching RepoMirrors"
-	@curl --progress-bar -Lo $(ROOTFS_FS_DIR)/etc/car/Bootstrap-RepoMirror https://github.com/redroselinux/car/raw/refs/heads/main/RepoMirrors
+	@curl --progress-bar -Lo $(ROOTFS_FS_DIR)/car_repos.json https://github.com/redroselinux/car3-pkgs/raw/refs/heads/main/repos.json
 	@echo "=> Creating /var/cache"
 	@mkdir -p $(ROOTFS_FS_DIR)/var/cache
 	@echo "=> Installing redrose-known-issues"

@@ -1,0 +1,9 @@
+{
+  "package": "rootfs",
+  "version": "0.8",
+  "license": "GPLv3",
+  "description": "Base filesystem for Redrose Linux",
+  "authors": {
+    "mostypc123": "mostypc123@redroselinux.org"
+  }
+}
