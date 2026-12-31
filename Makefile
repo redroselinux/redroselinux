@@ -103,13 +103,13 @@ install-packages: dep
 	car repo pick --never-interact --root rootfs/filesystem \
 		repo listup --root rootfs/filesystem \
 		install --local strap_packages/rootfs/$(REDROSE_VERSION).car.tar.zst \
-		install acl attr brotli ca-certificates curl cryptsetup cyrus-sasl dbus e2fsprogs \
+		install acl attr brotli bzip2 ca-certificates curl cryptsetup cyrus-sasl dbus e2fsprogs \
 		expat fastfetch file gcc-libs glib glibc grep groff grub ireallyloverunit iwd \
 		json-c kbd kmod less libbsd libcap libffi libgcrypt libpsl libslang libidn libidn2 \
 		libunistring libmd libxcrypt libseccomp linux-stable lvm2 lz4 nano ncurses sqlite3 \
 		news-reader newt nss nspr nullinitrd nghttp2 mkfstab openldap openssl pcre2 readline \
 		runit sed tar terminus-font wireless-regdb wget2 util-linux-libs-only xz zlib zstd \
-		libarchive openssl-4-base-libs-only libb2 \
+		libb2 libarchive openssl-4-base-libs-only libxml2 \
 		--root rootfs/filesystem --cache-dir strap_packages
 	car repo pick --never-interact repo listup --root filesystem \
 		install linux-stable --cache-dir strap_packages

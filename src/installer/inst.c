@@ -488,15 +488,7 @@ InstallStepResult init_car_func(struct InstallStep* step) {
   InstallStepResult result;
   (void)step;
 
-  result.success = run_in_chroot_shell("car installer-init") == 0;
-
-  char* confirm = ask_with_default("Do you want to disable SHA256 checks in Car? [N/y]", "N");
-  if (!(confirm[0] == 'y' || confirm[0] == 'Y')) {
-    if (create_file("/mnt/etc/car/sha256-enable", "") != 0) {
-      return mkresult(0, "Failed to create /mnt/etc/car/sha256-enable.");
-    }
-  }
-  free(confirm);
+  result.success = run_in_chroot_shell("car repo pick --local car_repos.json") == 0;
 
   result = mkresult(
     result.success,
@@ -554,6 +546,10 @@ InstallStepResult grub_install_func(struct InstallStep* step) {
 InstallStepResult nullinitrd_regen_func(InstallStep* step) {
   InstallStepResult result;
   (void)step;
+
+  if (mkdir("/mnt/tmp", 1777) != 0) {
+    return mkresult(0, "Failed to create /tmp");
+  }
 
   result.success = run_in_chroot_shell_with_bind_mnt(
     "nullinitrd"
