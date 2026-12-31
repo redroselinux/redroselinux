@@ -55,9 +55,9 @@ dep:
 	@mkdir -p $(ROOTFS_FS_DIR)/usr/lib/grub
 	@echo "=> Checking dependencies..."
 	@if [ "$(FEDORA)" = "1" ]; then \
-		cmd_list="grub2-mkrescue curl bash $(GZIP_PLAIN_COMMAND) $(CC) car qemu-img qemu-system-x86_64 python3 cpio fakeroot xorriso file"; \
+		cmd_list="grub2-mkrescue wget curl bash $(GZIP_PLAIN_COMMAND) $(CC) car qemu-img qemu-system-x86_64 python3 cpio fakeroot xorriso file"; \
 	else \
-		cmd_list="grub-mkrescue curl bash $(GZIP_PLAIN_COMMAND) $(CC) car qemu-img qemu-system-x86_64 python3 cpio fakeroot xorriso"; \
+		cmd_list="grub-mkrescue wget curl bash $(GZIP_PLAIN_COMMAND) $(CC) car qemu-img qemu-system-x86_64 python3 cpio fakeroot xorriso"; \
 	fi; \
 	for cmd in $$cmd_list; do \
 		if command -v $$cmd >/dev/null 2>&1; then \
@@ -116,6 +116,14 @@ install-packages: dep
 	car repo pick --never-interact --root initramfs repo listup \
 		install installer.static-e2fsprogs --root initramfs --cache-dir strap_packages
 	sed -i 's/^hosts:.*/hosts: files dns/' rootfs/filesystem/etc/nsswitch.conf
+	wget https://github.com/redroselinux/car3-pkgs/raw/refs/heads/main/4.0-packages/coreutils.car.tar.zst \
+		-O $(ROOTFS_FS_DIR)/coreutils.car.tar.zst
+	wget https://github.com/redroselinux/car3-pkgs/raw/refs/heads/main/4.0-packages/findutils.car.tar.zst \
+		-O $(ROOTFS_FS_DIR)/findutils.car.tar.zst
+	wget https://github.com/redroselinux/car3-pkgs/raw/refs/heads/main/4.0-packages/uu-coreutils.car.tar.zst \
+		-O $(ROOTFS_FS_DIR)/uu-coreutils.car.tar.zst
+	wget https://github.com/redroselinux/car3-pkgs/raw/refs/heads/main/4.0-packages/uu-findutils.car.tar.zst \
+		-O $(ROOTFS_FS_DIR)/uu-findutils.car.tar.zst
 	@echo "  -> $(ROOTFS_FS_DIR)/etc/repro.car"
 
 squash-root: dep
@@ -213,7 +221,7 @@ installed-vm: $(QCOW2_IMG)
 
 vm: $(ISO)
 	@echo "  -> $(QCOW2_IMG)"
-	@qemu-img create -f qcow2 $(QCOW2_IMG) 1G
+	@qemu-img create -f qcow2 $(QCOW2_IMG) 2G
 	@echo "  => Starting VM from ISO..."
 	@qemu-system-x86_64 -cdrom $(ISO) -drive file=$(QCOW2_IMG),format=qcow2 -m 2048 -boot d -enable-kvm -smp $$(nproc) -display gtk
 

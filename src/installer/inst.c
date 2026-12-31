@@ -358,9 +358,14 @@ InstallStepResult install_coreutils_func(struct InstallStep* step) {
   InstallStepResult result;
 
   if (!*step->args[1]) {
-    // TODO: redrose currently requires busybox regardless of what you slap on top
-    // TODO: in alpha-0.8, we will remove ALL busybox unless user selects it here
-    // INFO: plans changed; 0.8 is removal of busybox instead of the build stuff
+    /*
+      tf you mean busybox will be kept on the side always
+      keeping here for reference
+      
+        --/--/-- -T-O-D-O-:- redrose currently requires busybox regardless of what you slap on top
+        --/--/-- -T-O-D-O-:- in alpha-0.8, we will remove ALL busybox unless user selects it here
+        --/--/-- -I-N-F-O-:- plans changed; 0.8 is removal of busybox instead of the build stuff
+    */
     if (run_in_chroot_shell("/bin/busybox --install") != 0) {
       result = mkresult(0, "Failed to install busybox!");
       return result;
@@ -369,18 +374,23 @@ InstallStepResult install_coreutils_func(struct InstallStep* step) {
 
   if (!strcmp(step->args[0], "gnu")) {
     puts(" This can take some time...");
-    result.success = exec_shell(
-      "busybox tar -xf /coreutils-gnu/coreutils.tar.gz -C /mnt --strip-components=1 &&"
-      "busybox tar -xf /coreutils-gnu/findutils.tar.gz -C /mnt --strip-components=1"
+    result.success = run_in_chroot_shell(
+      "car install --local /coreutils.car.tar.zst /findutils.car.tar.zst"
     ) == 0;
   } else if (!strcmp(step->args[0], "uutils")) {
     puts(" This can take some time...");
-    result.success = exec_shell(
-      "busybox tar -xf /coreutils-uutils/uu-coreutils.tar.gz -C /mnt --strip-components=1 &&"
-      "busybox tar -xf /coreutils-uutils/uu-findutils.tar.gz -C /mnt --strip-components=1"
+    result.success = run_in_chroot_shell(
+      "car install --local /uu-coreutils.car.tar.zst /uu-findutils.car.tar.zst"
     ) == 0;
   } else {
     result.success = 1; // busybox is already installed
+  }
+
+  if (
+    remove("/mnt/coreutils.car.tar.zst") + remove("/mnt/findutils.car.tar.zst") +
+    remove("/mnt/uu-coreutils.car.tar.zst") + remove("/mnt/uu-findutils.car.tar.zst")
+  ) {
+    return mkresult(0, "Failed to clean up");
   }
 
   result = mkresult(
