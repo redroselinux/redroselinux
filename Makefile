@@ -115,6 +115,7 @@ install-packages: dep
 		install linux-stable --cache-dir strap_packages
 	car repo pick --never-interact --root initramfs repo listup \
 		install installer.static-e2fsprogs --root initramfs --cache-dir strap_packages
+	sed -i 's/^hosts:.*/hosts: files dns/' rootfs/filesystem/etc/nsswitch.conf
 	@echo "  -> $(ROOTFS_FS_DIR)/etc/repro.car"
 
 squash-root: dep
